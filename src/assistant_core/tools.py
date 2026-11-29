@@ -30,12 +30,10 @@ def parse_credits(text: str) -> tuple[int, int]:
     for index_word in range(len(splitted)):
         word = splitted[index_word]
         
-        if numerical.get(word) != None:
+        if numerical.get(word) is not None:
             if splitted[index_word + 1] in ["retake", "retakes"]:
                 retake_n += numerical[word] 
-        
-    print(retake_n)
-    
+            
     others = numbers.copy()
     if retake:
         others.remove(retake_n)
