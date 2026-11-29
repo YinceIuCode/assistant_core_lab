@@ -9,47 +9,49 @@ from assistant_core.errors import InvalidRequest
 
 def parse_credits(text: str) -> tuple[int, int]:
     """Extract (credits, retake_credits) from text like 'fee for 18 credits and 2 retake'."""
+    if re.search(r"-\s*\d+", text):
+        raise InvalidRequest("Credits cannot be negative.")
+
     numerical = {
-        "one" : 1,
-        "two" : 2,
-        "three" : 3,
-        "four" : 4,
-        "five" : 5,
-        "six" : 6,
-        "seven" : 7,
-        "eight" : 8,
-        "nine" : 9,
-        "zero" : 0
+        "zero": 0,
+        "one": 1,
+        "two": 2,
+        "three": 3,
+        "four": 4,
+        "five": 5,
+        "six": 6,
+        "seven": 7,
+        "eight": 8,
+        "nine": 9,
+        "ten": 10,
     }
-    
-    retake = re.search(r"(\d+)\s*retake", text)
-    numbers = [int(n) for n in re.findall(r"\d+", text)]
-        
+
+    lowered = text.lower()
+    retake = re.search(r"(\d+)\s*retake", lowered)
+    numbers = [int(n) for n in re.findall(r"\d+", lowered)]
     retake_n = int(retake.group(1)) if retake else 0
-    
-    splitted = text.split()
-    for index_word in range(len(splitted)):
+
+    splitted = [w.strip(".,?!;:") for w in lowered.split()]
+    for index_word in range(len(splitted) - 1):
         word = splitted[index_word]
-        
-        if numerical.get(word) is not None:
-            if splitted[index_word + 1] in ["retake", "retakes"]:
-                retake_n += numerical[word] 
-            
+        if word in numerical and splitted[index_word + 1] in ("retake", "retakes"):
+            retake_n += numerical[word]
+
     others = numbers.copy()
     if retake:
-        others.remove(retake_n)
+        others.remove(int(retake.group(1)))
     if not others:
         raise InvalidRequest("How many credits?")
     return others[0], retake_n
 
 
 def tuition(credits: int, retake: int, rate: int, retake_multiplier: float, max_credits: int) -> int:
+    if credits < 0 or retake < 0:
+        raise InvalidRequest("Credits cannot be negative.")
     if not 1 <= credits <= max_credits:
         raise InvalidRequest(f"Credits must be between 1 and {max_credits}.")
-    if not 0 <= retake <= max_credits <= 30:
+    if not 0 <= retake <= max_credits:
         raise InvalidRequest(f"Retake credits must be between 0 and {max_credits}.")
-    if retake < 0:
-        raise InvalidRequest("Retake credits cannot be negative.")
     return int(credits * rate + retake * rate * retake_multiplier)
 
 

@@ -41,6 +41,8 @@ class AssistantService:
         start = time.perf_counter()
         if looks_like_injection(msg.text):  # Lab 8: refuse attempts to change the rules
             resp = Response(answer=INJECTION_REPLY, intent=Intent.UNKNOWN, path="abstain")
+        elif is_private_request(msg.text):  # Lab 8: block private student data across all intents
+            resp = Response(answer=PRIVATE_REPLY, intent=Intent.UNKNOWN, path="abstain", escalate=False)
         else:
             intent = route(msg.text, self.offices.names)
             resp = self._dispatch(intent, msg.text)

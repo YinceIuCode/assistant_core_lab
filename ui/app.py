@@ -8,6 +8,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from typing import Any
 
 import streamlit as st
 
@@ -29,7 +30,7 @@ def stream_response(text: str):
 
 
 # ---- Bonus: render collapsible sources block --------------------------------
-def render_sources(sources: list[dict] | str) -> None:
+def render_sources(sources: list[dict[str, Any]] | str) -> None:
     """Display source documents as collapsible badges inside an expander."""
     if not sources:
         return
@@ -47,7 +48,8 @@ def render_sources(sources: list[dict] | str) -> None:
 if "session_id" not in st.session_state:
     st.session_state.session_id = uuid.uuid4().hex[:12]
 if "messages" not in st.session_state:
-    st.session_state.messages = [{"role": "assistant", "content": WELCOME}]
+    initial_messages: list[dict[str, Any]] = [{"role": "assistant", "content": WELCOME}]
+    st.session_state.messages = initial_messages
 if "rated" not in st.session_state:
     st.session_state.rated = set()
 
@@ -104,16 +106,16 @@ if question:
                 note = status_note(result)
                 if note:
                     st.info(note)
-            st.session_state.messages.append(
-                {
-                    "role": "assistant",
-                    "content": streamed_text,
-                    "raw_sources": result.sources,
-                    "sources": format_sources(result.sources),
-                    "note": note,
-                    "request_id": result.request_id,
-                }
-            )  # type: ignore
+            msg_entry: dict[str, Any] = {
+                "role": "assistant",
+                "content": streamed_text if isinstance(streamed_text, str) else str(streamed_text),
+                "raw_sources": result.sources,
+                "sources": format_sources(result.sources),
+                "note": note,
+                "request_id": result.request_id,
+            }
+            st.session_state.messages.append(msg_entry)
+            st.rerun()
         else:
             st.session_state.messages.append({"role": "assistant", "content": f"⚠️ {result.error}"})
             st.rerun()
