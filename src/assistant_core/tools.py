@@ -6,6 +6,7 @@ import re
 
 from assistant_core.errors import InvalidRequest
 
+
 def parse_credits(text: str) -> tuple[int, int]:
     """Extract (credits, retake_credits) from text like 'fee for 18 credits and 2 retake'."""
     numerical = {
