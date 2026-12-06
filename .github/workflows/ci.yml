@@ -9,14 +9,14 @@ jobs:
   linting:
     name: Source Linting
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
 
       - name: Install Packages
         run: pip install ruff
@@ -27,14 +27,14 @@ jobs:
   src-testing:
     name: Source Testing
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
 
       - name: Install Packages
         run: |
@@ -60,14 +60,14 @@ jobs:
   api-testing:
     name: Rest API Testing
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
 
       - name: Install Packages
         run: |
@@ -89,20 +89,24 @@ jobs:
           if [ $is_fail -eq 1 ]; then
             exit 1
           fi
-          
+
   db-testing:
     name: Database Testing
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
+
       - name: Install Packages
         run: |
           pip install pytest
           pip install -e .
+
       - name: Test Database
         run: |
           MODULES=("session_id_is_hashed" "one_session_many_interactions" "feedback_requires_existing_interaction")
@@ -118,23 +122,26 @@ jobs:
           if [ $is_fail -eq 1 ]; then
             exit 1
           fi
-          
+
   rag-testing:
     name: RAG AI Services Testing
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
+
       - name: Install Packages
         run: |
           pip install pytest
           pip install -e .
+
       - name: Test RAG Pipeline
-        run: |
-          pytest -v ./tests/test_rag.py
+        run: pytest -v ./tests/test_rag.py
 
   ui-testing:
     name: UI Logic & Client Testing
@@ -142,16 +149,19 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
+
       - name: Install Packages
         run: |
           pip install pytest
           pip install -e .
+
       - name: Test UI Logic & Client
-        run: |
-          pytest -v ./tests/test_ui.py -k "ask or feedback or validate"
+        run: pytest -v ./tests/test_ui.py -k "ask or feedback or validate"
 
   security-testing:
     name: Security & Regressions Testing
@@ -159,13 +169,17 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
+
       - name: Install Packages
         run: |
           pip install pytest httpx fastapi sqlmodel
           pip install -e .
+
       - name: Run Security and Regression Tests
         run: |
           pytest -v ./tests/test_my_regressions.py
@@ -177,15 +191,75 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
+
       - name: Install Packages
         run: |
           pip install pytest httpx fastapi sqlmodel
           pip install -e .
+
       - name: Run Red-Team Suite
+        run: python redteam/run_redteam.py || true
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
         run: |
-          python redteam/run_redteam.py || true
+          pip install -r requirements.txt
+          pip install -e .
 
+      - name: Lint
+        run: ruff check ./src
 
+      - name: Unit and integration tests
+        run: pytest -q tests/
+
+      - name: Red-team suite
+        run: python redteam/run_redteam.py
+
+      - name: Verify Lab 9 structure
+        run: |
+          if [ -f scripts/check_lab9.py ]; then
+            python scripts/check_lab9.py
+          else
+            echo "scripts/check_lab9.py not merged yet"
+          fi
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -t study-assistant-api:${{ github.sha }} .
+
+      - name: Build UI image
+        run: docker build -f Dockerfile.ui -t study-assistant-ui:${{ github.sha }} .
+
+      - name: Smoke test the API container
+        run: |
+          docker run -d --name api -p 8000:8000 study-assistant-api:${{ github.sha }}
+          for i in $(seq 1 20); do
+            if curl -fs http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
