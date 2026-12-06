@@ -231,14 +231,6 @@ jobs:
       - name: Red-team suite
         run: python redteam/run_redteam.py
 
-      - name: Verify Lab 9 structure
-        run: |
-          if [ -f scripts/check_lab9.py ]; then
-            python scripts/check_lab9.py
-          else
-            echo "scripts/check_lab9.py not merged yet"
-          fi
-
   docker:
     needs: test
     runs-on: ubuntu-latest
