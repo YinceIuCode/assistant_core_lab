@@ -13,7 +13,16 @@ services:
       retries: 3
       start_period: 10s
 
-  # TODO C3: add the `ui` service using Dockerfile.ui, ASSISTANT_API_URL=http://api:8000, port 8501:8501, and depends_on api (condition: service_healthy)
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    environment:
+      ASSISTANT_API_URL: http://api:8000
+    ports: ["8501:8501"]
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   assistant-data:
