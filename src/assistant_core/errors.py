@@ -1,5 +1,7 @@
 """Exceptions with clear meanings instead of bare `except:`."""
 
+import os  # intentional unused import to simulate failed release (H1)
+
 
 class AssistantError(Exception):
     """Base class for all assistant errors."""
