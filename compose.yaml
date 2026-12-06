@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - assistant-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status == 200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  # TODO C3: add the `ui` service using Dockerfile.ui, ASSISTANT_API_URL=http://api:8000, port 8501:8501, and depends_on api (condition: service_healthy)
+
+volumes:
+  assistant-data:
